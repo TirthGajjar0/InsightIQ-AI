@@ -7,9 +7,13 @@ import { companyData } from '../data/mockCompany';
 import { userData } from '../data/mockUser';
 
 // ─── Axios Instance ───────────────────────────────────
-const apiBase = import.meta.env.VITE_API_BASE_URL
-  ? `${import.meta.env.VITE_API_BASE_URL.replace(/\/$/, '')}/api/v1`
-  : '/api/v1';
+const backendUrl =
+  import.meta.env.VITE_API_BASE_URL ||
+  (import.meta.env.PROD
+    ? 'https://insightiq-backend-5dbb.onrender.com'
+    : '');
+
+const apiBase = `${backendUrl.replace(/\/$/, '')}/api/v1`;
 
 const api = axios.create({
   baseURL: apiBase,
@@ -62,8 +66,8 @@ export const formatINR = (value) => {
   const num = Number(value);
   if (isNaN(num)) return '₹0';
   if (num >= 10000000) return `₹${(num / 10000000).toFixed(1)}Cr`;
-  if (num >= 100000)   return `₹${(num / 100000).toFixed(1)}L`;
-  if (num >= 1000)     return `₹${(num / 1000).toFixed(1)}K`;
+  if (num >= 100000) return `₹${(num / 100000).toFixed(1)}L`;
+  if (num >= 1000) return `₹${(num / 1000).toFixed(1)}K`;
   return `₹${num.toFixed(0)}`;
 };
 
@@ -81,30 +85,30 @@ export const formatKPI = (overview, days = 90) => {
     };
   }
   const { kpis, inventory_summary } = overview;
-  const rev    = kpis.revenue    || {};
-  const exp    = kpis.expenses   || {};
+  const rev = kpis.revenue || {};
+  const exp = kpis.expenses || {};
   const profit = kpis.net_profit || kpis.profit || {};
 
   return {
     revenue: {
-      value:  rev.formatted_value    || formatINR(rev.value)    || '₹0',
+      value: rev.formatted_value || formatINR(rev.value) || '₹0',
       change: rev.change_pct != null ? `${rev.change_pct > 0 ? '+' : ''}${rev.change_pct.toFixed(1)}%` : '0.0%',
-      trend:  rev.trend              || 'neutral',
-      label:  'Revenue',
+      trend: rev.trend || 'neutral',
+      label: 'Revenue',
       period: periodText,
     },
     profit: {
-      value:  profit.formatted_value || formatINR(profit.value) || '₹0',
+      value: profit.formatted_value || formatINR(profit.value) || '₹0',
       change: profit.change_pct != null ? `${profit.change_pct > 0 ? '+' : ''}${profit.change_pct.toFixed(1)}%` : '0.0%',
-      trend:  profit.trend           || 'neutral',
-      label:  'Net Profit',
+      trend: profit.trend || 'neutral',
+      label: 'Net Profit',
       period: periodText,
     },
     expenses: {
-      value:  exp.formatted_value    || formatINR(exp.value)    || '₹0',
+      value: exp.formatted_value || formatINR(exp.value) || '₹0',
       change: exp.change_pct != null ? `${exp.change_pct > 0 ? '+' : ''}${exp.change_pct.toFixed(1)}%` : '0.0%',
-      trend:  exp.trend              || 'neutral',
-      label:  'Expenses',
+      trend: exp.trend || 'neutral',
+      label: 'Expenses',
       period: periodText,
     },
     businessHealth: {
@@ -122,10 +126,10 @@ export const formatKPI = (overview, days = 90) => {
       period: 'active base',
     },
     orders: {
-      value:  String(kpis.orders?.value ?? 0),
+      value: String(kpis.orders?.value ?? 0),
       change: kpis.orders?.change_pct != null ? `${kpis.orders.change_pct > 0 ? '+' : ''}${kpis.orders.change_pct}%` : '0.0%',
-      trend:  kpis.orders?.trend || 'neutral',
-      label:  'Orders',
+      trend: kpis.orders?.trend || 'neutral',
+      label: 'Orders',
       period: `last ${days} days`,
     },
     inventory: {
@@ -141,9 +145,9 @@ export const formatKPI = (overview, days = 90) => {
 export const formatMonthlyTrend = (trend) => {
   if (!trend || !trend.length) return [];
   return trend.map(d => ({
-    month:    d.month || d.period || '',
-    revenue:  Number(d.revenue ?? 0),
-    profit:   Number(d.profit ?? d.net_profit ?? 0),
+    month: d.month || d.period || '',
+    revenue: Number(d.revenue ?? 0),
+    profit: Number(d.profit ?? d.net_profit ?? 0),
     expenses: Number(d.expenses ?? 0),
   }));
 };
@@ -152,7 +156,7 @@ export const formatExpenseBreakdown = (breakdown) => {
   if (!breakdown || !breakdown.length) return [];
   const colors = ['#5278A6', '#5A8065', '#B07040', '#7A5EA6', '#A65278', '#408065'];
   return breakdown.slice(0, 6).map((b, i) => ({
-    name:  b.category || b.name || `Category ${i+1}`,
+    name: b.category || b.name || `Category ${i + 1}`,
     value: Number(b.amount || b.total || 0),
     color: colors[i % colors.length],
   }));
@@ -192,13 +196,13 @@ export const getAIPrimaryInsight = async () => {
     if (!ins) return { data: null };
     return {
       data: {
-        headline:          ins.title,
-        whyChanged:        ins.description,
+        headline: ins.title,
+        whyChanged: ins.description,
         recommendedAction: ins.recommendations?.[0]?.action || 'Review this insight in the AI section.',
-        confidence:        Math.round((ins.confidence_score || 0.85) * 100),
-        confidenceBasis:   'Real-time transactional data analysis',
-        sources:           `${ins.category} data`,
-        category:          ins.category,
+        confidence: Math.round((ins.confidence_score || 0.85) * 100),
+        confidenceBasis: 'Real-time transactional data analysis',
+        sources: `${ins.category} data`,
+        category: ins.category,
       }
     };
   } catch (err) {
@@ -229,12 +233,12 @@ export const getRecentActivity = async () => {
     const status = statusMap[s.status] || (s.payment_status === 'paid' ? 'success' : 'info');
 
     return {
-      id:      s.id || String(i),
-      type:    'order',
+      id: s.id || String(i),
+      type: 'order',
       message: `Sale to ${customerName} — ${productNames}`,
-      amount:  formatINR(s.total_amount),
-      time:    s.sale_date ? new Date(s.sale_date).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : 'Recent',
-      status:  status,
+      amount: formatINR(s.total_amount),
+      time: s.sale_date ? new Date(s.sale_date).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : 'Recent',
+      status: status,
       invoice_number: s.invoice_number,
     };
   });
@@ -334,12 +338,12 @@ export const getTopProducts = async (days = 90) => {
   const products = res.data?.top_products || [];
   return {
     data: products.slice(0, 6).map(p => ({
-      id:      p.id,
-      sku:     p.sku,
-      name:    p.name,
+      id: p.id,
+      sku: p.sku,
+      name: p.name,
       revenue: Number(p.revenue ?? p.total_revenue ?? 0),
-      units:   Number(p.units_sold ?? p.units ?? 0),
-      growth:  p.growth != null ? p.growth : null,
+      units: Number(p.units_sold ?? p.units ?? 0),
+      growth: p.growth != null ? p.growth : null,
     }))
   };
 };
@@ -360,20 +364,20 @@ export const getAIInsights = async () => {
     data: items.map(ins => {
       const actions = (ins.recommendations || []).map(r => r.action).filter(Boolean);
       return {
-        id:          ins.id,
-        title:       ins.title,
-        summary:     ins.description,
+        id: ins.id,
+        title: ins.title,
+        summary: ins.description,
         description: ins.description,
-        category:    ins.category,
-        severity:    ins.severity || 'medium',
-        confidence:  Math.round((ins.confidence_score || 0.85) * 100),
-        is_read:     ins.is_read || false,
-        details:     actions.length ? actions : ['Review telemetry and transactional ledger'],
-        actions:     actions.length ? actions : ['Review Details'],
+        category: ins.category,
+        severity: ins.severity || 'medium',
+        confidence: Math.round((ins.confidence_score || 0.85) * 100),
+        is_read: ins.is_read || false,
+        details: actions.length ? actions : ['Review telemetry and transactional ledger'],
+        actions: actions.length ? actions : ['Review Details'],
         recommendations: (ins.recommendations || []).map(r => ({
-          action:   r.action,
+          action: r.action,
           priority: r.priority || 'medium',
-          status:   r.status   || 'pending',
+          status: r.status || 'pending',
         })),
         created_at: ins.created_at,
       };
