@@ -73,7 +73,11 @@ const Sidebar = ({ isOpen, onClose }) => {
     updateIndicator();
     // In case fonts or icons adjust layout
     const timer = setTimeout(updateIndicator, 50);
-    return () => clearTimeout(timer);
+    window.addEventListener('resize', updateIndicator);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener('resize', updateIndicator);
+    };
   }, [location.pathname]);
 
   return (
@@ -125,7 +129,7 @@ const Sidebar = ({ isOpen, onClose }) => {
         >
           {/* Dynamic Sliding Indicator (Section 12: 220ms subtle easing, no bounce/glow) */}
           <div
-            className="absolute left-3 right-3 rounded-lg bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border transition-all duration-220 ease-out pointer-events-none shadow-sm"
+            className="absolute top-0 left-3 right-3 rounded-lg bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border transition-all duration-220 ease-out pointer-events-none shadow-sm"
             style={{
               transform: `translateY(${indicatorStyle.top}px)`,
               height: `${indicatorStyle.height}px`,
@@ -173,19 +177,6 @@ const Sidebar = ({ isOpen, onClose }) => {
           ))}
         </nav>
 
-        {/* Footer Account Status */}
-        <div className="p-3 border-t border-light-border dark:border-dark-border flex-shrink-0">
-          <div className="rounded-lg bg-light-surface/70 dark:bg-dark-surface/70 border border-light-border dark:border-dark-border p-2.5">
-            <div className="flex items-center justify-between text-[11px] mb-1">
-              <span className="font-medium text-light-text-secondary dark:text-dark-text-secondary">AI Capacity</span>
-              <span className="text-light-text-muted dark:text-dark-text-muted font-normal">72%</span>
-            </div>
-            <div className="w-full bg-light-border dark:bg-dark-border rounded-full h-1 overflow-hidden">
-              <div className="h-1 rounded-full bg-primary" style={{ width: '72%' }} />
-            </div>
-            <p className="text-[10px] text-light-text-muted dark:text-dark-text-muted mt-1.5 font-normal">720 / 1,000 queries this cycle</p>
-          </div>
-        </div>
       </aside>
     </>
   );
